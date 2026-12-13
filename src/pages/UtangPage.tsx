@@ -49,7 +49,7 @@ export const UtangPage: React.FC = () => {
   // Record Payment Modal
   const [payCustomer, setPayCustomer] = useState<Customer | null>(null);
   const [payAmount, setPayAmount] = useState('');
-  const [payMethod, setPayMethod] = useState<'Cash' | 'GCash/Maya'>('Cash');
+  const [payMethod, setPayMethod] = useState<'Cash' | 'GCash'>('Cash');
   const [payNote, setPayNote] = useState('');
 
   const selectedCustomer = useMemo(
@@ -716,7 +716,7 @@ export const UtangPage: React.FC = () => {
                   Payment Mode
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(['Cash', 'GCash/Maya'] as const).map((m) => (
+                  {(['Cash', 'GCash'] as const).map((m) => (
                     <button
                       key={m}
                       type="button"

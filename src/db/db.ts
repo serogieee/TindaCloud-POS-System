@@ -88,7 +88,7 @@ export interface UtangTransaction {
   saleId?: number;
   receiptNo?: string;
   itemsSummary?: string;
-  paymentMethod?: 'Cash' | 'GCash/Maya';
+  paymentMethod?: 'Cash' | 'GCash' | 'GCash/Maya';
   note?: string;
   createdAt: number;
 }
