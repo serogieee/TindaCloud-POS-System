@@ -51,8 +51,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <p className="text-sm font-bold uppercase tracking-wide text-slate-900">
                 {storeSettings?.storeName || 'TindaCloud POS Store'}
               </p>
+              {storeSettings?.storeType && (
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {storeSettings.storeType}
+                </p>
+              )}
               <p className="text-[11px] text-slate-600 mt-0.5">
-                {storeSettings?.storeAddress || 'Philippines'}
+                {storeSettings?.storeAddress ||
+                  (storeSettings?.municipality
+                    ? `${storeSettings.municipality}, Misamis Oriental`
+                    : 'Northern Mindanao, Philippines')}
               </p>
               {storeSettings?.storePhone && (
                 <p className="text-[11px] text-slate-600">
@@ -74,6 +82,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 <span className="text-slate-500">Date:</span>
                 <span>{formatDateTime(sale.createdAt)}</span>
               </div>
+              {storeSettings?.ownerName && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Cashier:</span>
+                  <span className="font-semibold">{storeSettings.ownerName}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-slate-500">Payment:</span>
                 <span className="font-bold uppercase">{sale.paymentMethod}</span>
@@ -156,7 +170,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <p className="font-semibold text-slate-700">
                 Maraming Salamat Po, Suki!
               </p>
-              <p className="text-[10px] mt-0.5">Powered by TindaCloud POS</p>
+              <p className="text-[10px] mt-0.5">
+                Powered by TindaCloud POS ({storeSettings?.planMode === 'basic' ? 'Basic' : 'Pro'})
+              </p>
             </div>
           </div>
         </div>

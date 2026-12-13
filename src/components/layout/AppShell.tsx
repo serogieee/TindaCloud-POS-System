@@ -15,18 +15,22 @@ import {
   X,
   Bell,
   UserCircle2,
+  Settings,
+  ExternalLink,
+  MapPin,
 } from 'lucide-react';
 import type { PlanMode, StoreSettings } from '../../db/db';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { useOnlineSync } from '../../hooks/useOnlineSync';
 
-export type NavTab = 'dashboard' | 'pos' | 'inventory' | 'utang';
+export type NavTab = 'dashboard' | 'pos' | 'inventory' | 'utang' | 'settings';
 
 interface AppShellProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   planMode: PlanMode;
   onPlanChange: (mode: PlanMode) => void;
+  onViewLandingPage: () => void;
   storeSettings?: StoreSettings;
   lowStockCount: number;
   unpaidUtangCount: number;
@@ -38,6 +42,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onTabChange,
   planMode,
   onPlanChange,
+  onViewLandingPage,
   storeSettings,
   lowStockCount,
   unpaidUtangCount,
@@ -74,6 +79,12 @@ export const AppShell: React.FC<AppShellProps> = ({
       badge: unpaidUtangCount > 0 ? unpaidUtangCount : undefined,
       badgeColor: 'bg-rose-500 text-white',
     },
+    {
+      id: 'settings',
+      label: 'Settings',
+      shortLabel: 'Settings',
+      icon: Settings,
+    },
   ];
 
   const handleInstallClick = async () => {
@@ -99,6 +110,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </h1>
             <p className="text-[11px] text-blue-200/75 truncate">
               {storeSettings?.storeName || 'Sari-Sari Store'}
+              {storeSettings?.municipality ? ` • ${storeSettings.municipality}` : ''}
             </p>
           </div>
         </div>
@@ -160,6 +172,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                 : 'Core POS, Inventory & Utang Ledger active. Switch to Pro anytime.'}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={onViewLandingPage}
+            className="mt-2.5 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-blue-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Landing Page / Switch Store
+          </button>
         </div>
       </aside>
 
@@ -178,15 +198,24 @@ export const AppShell: React.FC<AppShellProps> = ({
               </span>
               <span className="text-[11px] text-slate-500 block leading-tight truncate">
                 {storeSettings?.storeName || 'Sari-Sari Store'}
+                {storeSettings?.municipality ? ` • ${storeSettings.municipality}` : ''}
               </span>
             </div>
           </div>
 
           {/* Desktop Store & Alerts Indicator */}
-          <div className="hidden lg:flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-xs font-semibold text-[#132652]">
-              <UserCircle2 className="w-4 h-4 text-blue-600" />
-              <span>{storeSettings?.storeName || 'Sari-Sari Store'}</span>
+          <div className="hidden lg:flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-xs font-semibold text-[#132652] min-w-0">
+              <UserCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+              <span className="truncate max-w-[200px]">
+                {storeSettings?.storeName || 'Sari-Sari Store'}
+              </span>
+              {storeSettings?.municipality && (
+                <span className="inline-flex items-center gap-1 pl-2 border-l border-blue-200 text-blue-600 font-semibold shrink-0">
+                  <MapPin className="w-3 h-3" />
+                  {storeSettings.municipality}
+                </span>
+              )}
             </div>
             {lowStockCount > 0 && (
               <button
@@ -327,7 +356,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Mobile Bottom Navigation (< lg) */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#132652] border-t border-white/10 shadow-[0_-4px_14px_rgba(19,38,82,0.2)]">
-        <div className="grid grid-cols-4 h-16">
+        <div className="grid grid-cols-5 h-16">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;

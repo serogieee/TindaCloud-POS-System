@@ -2,6 +2,30 @@ import Dexie, { type Table } from 'dexie';
 
 export type PlanMode = 'basic' | 'pro';
 export type PaymentMethod = 'Cash' | 'GCash/Maya' | 'Utang';
+export type StoreType =
+  | 'Sari-Sari Store'
+  | 'Mini-Mart'
+  | 'Grocery'
+  | 'Hardware'
+  | 'Dry Goods'
+  | 'Food & Beverage';
+export type Municipality = 'Naawan' | 'Initao' | 'Manticao' | 'Other';
+
+export const STORE_TYPES: readonly StoreType[] = [
+  'Sari-Sari Store',
+  'Mini-Mart',
+  'Grocery',
+  'Hardware',
+  'Dry Goods',
+  'Food & Beverage',
+] as const;
+
+export const MUNICIPALITIES: readonly Municipality[] = [
+  'Naawan',
+  'Initao',
+  'Manticao',
+  'Other',
+] as const;
 
 export interface Product {
   id?: number;
@@ -72,9 +96,16 @@ export interface UtangTransaction {
 export interface StoreSettings {
   key: string;
   storeName: string;
+  ownerName?: string;
+  storeType?: StoreType;
+  municipality?: Municipality;
   storeAddress: string;
   storePhone: string;
   planMode: PlanMode;
+  assistedOnboarding?: boolean;
+  acceptedPrivacyPolicy?: boolean;
+  hasCompletedOnboarding?: boolean;
+  onboardedAt?: number;
   lastSyncedAt?: number;
 }
 
@@ -109,33 +140,41 @@ export const PRODUCT_CATEGORIES = [
   'Personal Care',
 ] as const;
 
-let seedPromise: Promise<void> | null = null;
+let initPromise: Promise<void> | null = null;
 
 export function ensureSeeded(): Promise<void> {
-  if (!seedPromise) {
-    seedPromise = seedInitialData();
+  if (!initPromise) {
+    initPromise = initializeSettings();
   }
-  return seedPromise;
+  return initPromise;
 }
 
-async function seedInitialData(): Promise<void> {
+async function initializeSettings(): Promise<void> {
   const existingSettings = await db.settings.get('store');
   if (!existingSettings) {
     await db.settings.put({
       key: 'store',
       storeName: 'Aling Nena Tindahan & Mini-Mart',
-      storeAddress: 'Brgy. San Isidro, Quezon City',
+      ownerName: 'Aling Nena',
+      storeType: 'Sari-Sari Store',
+      municipality: 'Naawan',
+      storeAddress: 'Poblacion, Naawan, Misamis Oriental',
       storePhone: '0917-555-0192',
       planMode: 'pro',
+      assistedOnboarding: false,
+      acceptedPrivacyPolicy: false,
+      hasCompletedOnboarding: false,
       lastSyncedAt: Date.now() - 1000 * 60 * 4,
     });
+  } else if (existingSettings.hasCompletedOnboarding === undefined) {
+    await db.settings.update('store', {
+      hasCompletedOnboarding: false,
+    });
   }
+}
 
-  const productCount = await db.products.count();
-  if (productCount > 0) return;
-
-  const now = Date.now();
-  const initialProducts: Omit<Product, 'id'>[] = [
+export function buildSampleProducts(now = Date.now()): Omit<Product, 'id'>[] {
+  return [
     {
       name: 'Lucky Me! Pancit Canton Calamansi',
       sku: 'NDL-001',
@@ -305,6 +344,109 @@ async function seedInitialData(): Promise<void> {
       updatedAt: now,
     },
   ];
+}
+
+export interface OnboardingPayload {
+  storeName: string;
+  ownerName: string;
+  storeType: StoreType;
+  municipality: Municipality;
+  storePhone?: string;
+  planMode: PlanMode;
+  assistedOnboarding: boolean;
+  acceptedPrivacyPolicy: boolean;
+  inventoryMode: 'sample' | 'empty';
+  quickProducts?: Array<{
+    name: string;
+    category: string;
+    sellingPrice: number;
+    stock: number;
+    unit?: string;
+  }>;
+}
+
+export async function completeStoreOnboarding(payload: OnboardingPayload): Promise<void> {
+  const now = Date.now();
+  const formattedAddress =
+    payload.municipality === 'Other'
+      ? 'Misamis Oriental, Philippines'
+      : `${payload.municipality}, Misamis Oriental`;
+
+  await db.transaction(
+    'rw',
+    [db.settings, db.products, db.sales, db.customers, db.utangTransactions],
+    async () => {
+      await db.products.clear();
+      await db.sales.clear();
+      await db.customers.clear();
+      await db.utangTransactions.clear();
+
+      await db.settings.put({
+        key: 'store',
+        storeName: payload.storeName.trim(),
+        ownerName: payload.ownerName.trim(),
+        storeType: payload.storeType,
+        municipality: payload.municipality,
+        storeAddress: formattedAddress,
+        storePhone: payload.storePhone?.trim() || '',
+        planMode: payload.planMode,
+        assistedOnboarding: payload.assistedOnboarding,
+        acceptedPrivacyPolicy: payload.acceptedPrivacyPolicy,
+        hasCompletedOnboarding: true,
+        onboardedAt: now,
+        lastSyncedAt: now,
+      });
+
+      if (payload.inventoryMode === 'sample') {
+        await db.products.bulkAdd(buildSampleProducts(now));
+      } else if (payload.quickProducts && payload.quickProducts.length > 0) {
+        const validItems = payload.quickProducts
+          .filter((item) => item.name.trim().length > 0 && item.sellingPrice > 0)
+          .slice(0, 3);
+        if (validItems.length > 0) {
+          const toInsert: Omit<Product, 'id'>[] = validItems.map((item, idx) => ({
+            name: item.name.trim(),
+            sku: `PRD-00${idx + 1}`,
+            barcode: `48000000010${idx + 1}`,
+            category: item.category || PRODUCT_CATEGORIES[0],
+            costPrice: Math.max(1, Math.round(item.sellingPrice * 0.8 * 100) / 100),
+            sellingPrice: item.sellingPrice,
+            stock: Math.max(0, item.stock),
+            lowStockThreshold: 5,
+            unit: item.unit?.trim() || 'pcs',
+            updatedAt: now,
+          }));
+          await db.products.bulkAdd(toInsert);
+        }
+      }
+    }
+  );
+}
+
+export async function seedDemoStore(): Promise<void> {
+  const now = Date.now();
+  const initialProducts = buildSampleProducts(now);
+
+  await db.products.clear();
+  await db.sales.clear();
+  await db.customers.clear();
+  await db.utangTransactions.clear();
+
+  await db.settings.put({
+    key: 'store',
+    storeName: 'Aling Nena Tindahan & Mini-Mart',
+    ownerName: 'Aling Nena',
+    storeType: 'Sari-Sari Store',
+    municipality: 'Naawan',
+    storeAddress: 'Poblacion, Naawan, Misamis Oriental',
+    storePhone: '0917-555-0192',
+    planMode: 'pro',
+    assistedOnboarding: false,
+    acceptedPrivacyPolicy: true,
+    hasCompletedOnboarding: true,
+    onboardedAt: now,
+    lastSyncedAt: now - 1000 * 60 * 4,
+  });
 
   const productIds = (await db.products.bulkAdd(initialProducts, { allKeys: true })) as number[];
 
