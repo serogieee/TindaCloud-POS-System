@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#132652"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#2563EB" opacity="0.22"/>
+  <!-- Cloud emblem -->
+  <circle cx="206" cy="236" r="64" fill="#3B82F6"/>
+  <circle cx="268" cy="204" r="82" fill="#60A5FA"/>
+  <circle cx="332" cy="244" r="56" fill="#3B82F6"/>
+  <rect x="198" y="242" width="136" height="58" rx="20" fill="#3B82F6"/>
+  <!-- Peso emblem inside cloud -->
+  <text x="262" y="280" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="112" fill="#FFFFFF" text-anchor="middle">₱</text>
+</svg>
